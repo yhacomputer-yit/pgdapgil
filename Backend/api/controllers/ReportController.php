@@ -18,6 +18,23 @@ class ReportController
         $this->user = $user;
     }
 
+    public function list(): void
+    {
+        $stmt = $this->pdo->query(
+            'SELECT year, month, income_amount, expense_amount, balance, total_remaining
+             FROM monthly_statements ORDER BY year DESC, month DESC'
+        );
+        $rows = $stmt->fetchAll();
+        Response::ok(['statements' => array_map(fn($r) => [
+            'year' => (int)$r['year'],
+            'month' => (int)$r['month'],
+            'income_amount' => (float)$r['income_amount'],
+            'expense_amount' => (float)$r['expense_amount'],
+            'balance' => (float)$r['balance'],
+            'total_remaining' => (float)$r['total_remaining'],
+        ], $rows)]);
+    }
+
     public function monthly(): void
     {
         // admin can view any month; student views current/selected month too (read-only)

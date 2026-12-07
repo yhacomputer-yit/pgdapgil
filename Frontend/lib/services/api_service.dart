@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
 
 class ApiService {
   static const String baseUrl = 'http://localhost:8000/api';
@@ -14,13 +15,46 @@ class ApiService {
 
   Map<String, String> _headers() {
     final headers = {
-      'Content-Type': 'application/json',
       'Accept': 'application/json',
     };
     if (_token != null) {
       headers['Authorization'] = 'Bearer $_token';
     }
     return headers;
+  }
+
+  Future<Map<String, dynamic>> postMultipart(
+    String path, {
+    required Map<String, String> fields,
+    String? fileFieldName,
+    XFile? file,
+  }) async {
+    try {
+      final request = http.MultipartRequest(
+        'POST',
+        Uri.parse('$baseUrl$path'),
+      );
+      request.headers.addAll(_headers());
+      request.fields.addAll(fields);
+      if (fileFieldName != null && file != null) {
+        request.files.add(
+          http.MultipartFile.fromBytes(
+            fileFieldName,
+            await file.readAsBytes(),
+            filename: file.name,
+          ),
+        );
+      }
+      final streamedResponse = await request.send();
+      final response = await http.Response.fromStream(streamedResponse);
+      return _decode(response);
+    } on http.ClientException {
+      throw Exception('Server-sa htwet hta ma hlwar.');
+    } on FormatException {
+      throw Exception('Server mwayya data tin mal.');
+    } catch (e) {
+      throw Exception('Connection error: $e');
+    }
   }
 
   Future<Map<String, dynamic>> get(String path) async {

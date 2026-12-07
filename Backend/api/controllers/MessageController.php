@@ -59,6 +59,7 @@ class MessageController
                     'id' => (int)$r['id'],
                     'text' => $r['text'],
                     'created_at' => $r['created_at'],
+                    'student_ids' => [$studentId],
                 ], $rows),
                 'has_responded' => $responded,
             ]);

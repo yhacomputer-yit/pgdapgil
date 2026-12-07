@@ -61,12 +61,6 @@ class _LoginScreen extends StatelessWidget {
                     onPressed: isLoading ? () {} : onSignIn,
                   ),
                   const SizedBox(height: 18),
-                  const Center(
-                    child: Text(
-                      'Demo password: 123456 • Mock data only',
-                      style: TextStyle(color: _muted, fontSize: 12),
-                    ),
-                  ),
                   const SizedBox(height: 30),
                   const _LoginSummaryCard(),
                 ],

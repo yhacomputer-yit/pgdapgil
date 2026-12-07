@@ -35,9 +35,20 @@ function pathParts(): array
     $uri = $_SERVER['REQUEST_URI'] ?? '/';
     $path = parse_url($uri, PHP_URL_PATH) ?? '/';
     $path = trim($path, '/');
-    // Remove /api prefix if present (when using router.php)
-    if (str_starts_with($path, 'api/')) {
-        $path = substr($path, 4);
+    // Normalize common deployment path prefixes so the router works whether PHP
+    // is served as /api/..., /Backend/api/..., /index.php/..., or under a subfolder
+    // such as /pgda_phil/backend/api/....
+    $prefixes = [
+        'pgda_phil/backend/api/',
+        'Backend/api/',
+        'index.php/',
+        'api/',
+    ];
+    foreach ($prefixes as $prefix) {
+        if (str_starts_with($path, $prefix)) {
+            $path = substr($path, strlen($prefix));
+            break;
+        }
     }
     return $path === '' ? [] : explode('/', $path);
 }
@@ -68,10 +79,23 @@ $method = method();
 
 error_log("ROUTE: method=$method, segments=" . json_encode($segments));
 
-// resource is the first segment (e.g. 'auth', 'students')
+    // resource is the first segment (e.g. 'auth', 'students')
 $resource = $segments[0] ?? '';
 $id       = $segments[1] ?? null;
 $sub      = $segments[2] ?? null; // e.g. 'response' for messages/{id}/response
+
+    // Serve uploaded voucher files (e.g. /api/uploads/vouchers/xxx.jpg)
+    if ($resource === 'uploads') {
+        $filePath = __DIR__ . '/../../uploads/' . implode('/', array_slice($segments, 1));
+        if (is_file($filePath)) {
+            $mime = mime_content_type($filePath);
+            header('Content-Type: ' . $mime);
+            header('Content-Length: ' . filesize($filePath));
+            readfile($filePath);
+            exit;
+        }
+        Response::notFound('File not found.');
+    }
 
 try {
     // ============ AUTH ============
@@ -169,12 +193,14 @@ try {
     // ============ REPORTS ============
     if ($resource === 'reports') {
         $ctrl = new ReportController($pdo, $auth, $user);
-        if ($method === 'GET' && $id === 'monthly') {
+        if ($method === 'GET' && $id === null) {
+            $ctrl->list();
+        } elseif ($method === 'GET' && $id === 'monthly') {
             $ctrl->monthly();
         } elseif ($method === 'GET' && $id === 'student-contributions') {
             $ctrl->studentContributions();
         } else {
-            Response::notFound('Report endpoint not found.');
+            Response::notFound('API resource not found.');
         }
         exit;
     }

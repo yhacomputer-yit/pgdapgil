@@ -84,9 +84,9 @@ class IncomeController
 
         $this->refreshMonthlyStatement($date, $amount, 0);
 
-        // Update student paid balance
-        $this->pdo->prepare('UPDATE students SET paid = paid + ? WHERE id = ?')
-            ->execute([$amount, $studentId]);
+        // Update student balance and paid
+        $this->pdo->prepare('UPDATE students SET balance = balance + ?, paid = paid + ? WHERE id = ?')
+            ->execute([$amount, $amount, $studentId]);
 
         Response::ok([
             'income' => [

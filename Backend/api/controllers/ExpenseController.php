@@ -54,14 +54,33 @@ class ExpenseController
     {
         $this->auth->requireAdmin();
 
-        $data = parseBody();
-        $date     = $data['date'] ?? null;
-        $amount   = isset($data['amount']) ? (float)$data['amount'] : 0;
-        $desc     = trim($data['description'] ?? '');
-        $voucher  = $data['voucher_image'] ?? null;
+        $date     = $_POST['date'] ?? null;
+        $amount   = isset($_POST['amount']) ? (float)$_POST['amount'] : 0;
+        $desc     = trim($_POST['description'] ?? '');
+        $voucher  = null;
 
         if ($date === null || $amount <= 0 || $desc === '') {
             Response::badRequest('date, amount, and description are required.');
+        }
+
+        // Handle voucher image upload
+        if (!empty($_FILES['voucher_image']['tmp_name'])) {
+            $uploadDir = __DIR__ . '/../../uploads/vouchers';
+            if (!is_dir($uploadDir)) {
+                mkdir($uploadDir, 0777, true);
+            }
+            $file = $_FILES['voucher_image'];
+            $allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+            if (!in_array($file['type'] ?? '', $allowed, true)) {
+                Response::badRequest('Only JPG, PNG, WEBP, and GIF images are allowed.');
+            }
+            $ext = pathinfo($file['name'], PATHINFO_EXTENSION);
+            $filename = uniqid('voucher_', true) . '.' . $ext;
+            $dest = $uploadDir . '/' . $filename;
+            if (!move_uploaded_file($file['tmp_name'], $dest)) {
+                Response::error('Failed to save voucher image.', 500);
+            }
+            $voucher = 'uploads/vouchers/' . $filename;
         }
 
         $stmt = $this->pdo->prepare(
@@ -69,6 +88,10 @@ class ExpenseController
         );
         $stmt->execute([$date, $amount, $desc, $voucher]);
         $expenseId = (int)$this->pdo->lastInsertId();
+
+        // Deduct expense from all student balances (shared fund expense)
+        $this->pdo->prepare('UPDATE students SET balance = balance - ?')
+            ->execute([$amount]);
 
         $y = (int)substr($date, 0, 4);
         $m = (int)substr($date, 5, 2);

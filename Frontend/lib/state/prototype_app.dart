@@ -105,7 +105,9 @@ class _PrototypeAppState extends State<PrototypeApp> {
                 rollNo: e['roll_no'] as String? ?? '',
                 balance: (e['balance'] as num?)?.toDouble() ?? 0.0,
                 paid: (e['paid'] as num?)?.toDouble() ?? 0.0,
-              ))
+              )
+              ..hasResponded = (e['has_responded'] as bool?) ?? false
+              ..response = e['response'] as String?)
           .toList();
 
       final incomesData = await _api.get('/incomes');
@@ -137,6 +139,20 @@ class _PrototypeAppState extends State<PrototypeApp> {
               ))
           .toList();
 
+      final statementsData = await _api.get('/reports');
+      _monthlyStatements = (statementsData['statements'] as List? ?? [])
+          .map((e) => MockMonthlyStatement(
+                date: DateTime(
+                  (e['year'] as num?)?.toInt() ?? DateTime.now().year,
+                  (e['month'] as num?)?.toInt() ?? 1,
+                ),
+                incomeAmount: (e['income_amount'] as num?)?.toDouble() ?? 0.0,
+                expenseAmount: (e['expense_amount'] as num?)?.toDouble() ?? 0.0,
+                balance: (e['balance'] as num?)?.toDouble() ?? 0.0,
+                totalRemaining: (e['total_remaining'] as num?)?.toDouble() ?? 0.0,
+              ))
+          .toList();
+
       if (mounted) setState(() {});
     } catch (e, stack) {
       print('Dashboard load error: $e');
@@ -156,7 +172,9 @@ class _PrototypeAppState extends State<PrototypeApp> {
         rollNo: s['roll_no'] as String? ?? '',
         balance: (s['balance'] as num?)?.toDouble() ?? 0.0,
         paid: (s['paid'] as num?)?.toDouble() ?? 0.0,
-      );
+      )
+      ..hasResponded = (s['has_responded'] as bool?) ?? false
+      ..response = s['response'] as String?;
 
       final messagesData = await _api.get('/messages');
       final studentId = _currentStudent!.id;
@@ -255,14 +273,18 @@ class _PrototypeAppState extends State<PrototypeApp> {
     }
   }
 
-  Future<void> _addExpense(MockExpense expense) async {
+  Future<void> _addExpense(MockExpense expense, {XFile? voucherFile}) async {
     try {
-      await _api.post('/expenses', {
-        'date': expense.date.toIso8601String().substring(0, 10),
-        'amount': expense.amount,
-        'description': expense.description,
-        'voucher_image': expense.voucherImage,
-      });
+      await _api.postMultipart(
+        '/expenses',
+        fields: {
+          'date': expense.date.toIso8601String().substring(0, 10),
+          'amount': expense.amount.toString(),
+          'description': expense.description,
+        },
+        fileFieldName: 'voucher_image',
+        file: voucherFile,
+      );
       await _loadDashboardData();
     } catch (e) {
       _showSnackBar(e.toString());
@@ -302,7 +324,12 @@ class _PrototypeAppState extends State<PrototypeApp> {
                                 )
                               : student == null
                                   ? const Center(child: CircularProgressIndicator())
-                                  : _StudentOverview(student: student)
+                                  : _StudentOverview(
+                                  student: student,
+                                  incomes: _incomes
+                                      .where((i) => i.studentId == student.id)
+                                      .toList(),
+                                )
                       : isAdmin
                       ? _selectedTab == 1
                           ? _StudentDirectory(students: _students)

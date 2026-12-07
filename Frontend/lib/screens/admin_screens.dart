@@ -139,6 +139,19 @@ class _StudentDirectory extends StatelessWidget {
                         student.rollNo,
                         style: const TextStyle(color: _muted, fontSize: 12),
                       ),
+                      if (student.hasResponded && student.response != null) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          'Response: ${student.response}',
+                          style: const TextStyle(
+                            color: Color(0xFF2E7D32),
+                            fontSize: 11,
+                            fontStyle: FontStyle.italic,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -159,6 +172,26 @@ class _StudentDirectory extends StatelessWidget {
                       ),
                     ),
                   ],
+                ),
+                const SizedBox(width: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: student.hasResponded
+                        ? const Color(0xFFE8F5E9)
+                        : const Color(0xFFFFEBEE),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    student.hasResponded ? 'Responded' : 'Pending',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      color: student.hasResponded
+                          ? const Color(0xFF2E7D32)
+                          : const Color(0xFFC62828),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -257,13 +290,6 @@ class _BroadcastPage extends StatelessWidget {
               ),
             ],
           ),
-        ),
-        const SizedBox(height: 18),
-        const _InfoBanner(
-          icon: Icons.info_outline_rounded,
-          title: 'Mockup only',
-          subtitle:
-              'Requests stay in this app session and are not sent online.',
         ),
       ],
     );

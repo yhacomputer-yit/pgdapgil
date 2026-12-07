@@ -22,7 +22,11 @@ class StudentController
     {
         $this->auth->requireAdmin();
         $stmt = $this->pdo->query(
-            'SELECT id, name, roll_no, balance, paid FROM students ORDER BY roll_no ASC'
+            'SELECT s.id, s.name, s.roll_no, s.balance, s.paid,
+                    sr.response IS NOT NULL AS has_responded, sr.response
+             FROM students s
+             LEFT JOIN student_responses sr ON sr.student_id = s.id
+             ORDER BY s.roll_no ASC'
         );
         $rows = $stmt->fetchAll();
         Response::ok(['students' => array_map(fn($r) => [
@@ -31,6 +35,8 @@ class StudentController
             'roll_no' => $r['roll_no'],
             'balance' => (float)$r['balance'],
             'paid' => (float)$r['paid'],
+            'has_responded' => (bool)($r['has_responded'] ?? false),
+            'response' => $r['response'],
         ], $rows)]);
     }
 
@@ -90,8 +96,11 @@ class StudentController
             Response::forbidden('Student access required.');
         }
         $stmt = $this->pdo->prepare(
-            'SELECT s.id, s.name, s.roll_no, s.balance, s.paid
-             FROM students s WHERE s.user_id = ? LIMIT 1'
+            'SELECT s.id, s.name, s.roll_no, s.balance, s.paid,
+                    sr.response IS NOT NULL AS has_responded, sr.response
+             FROM students s
+             LEFT JOIN student_responses sr ON sr.student_id = s.id
+             WHERE s.user_id = ? LIMIT 1'
         );
         $stmt->execute([$this->user['id']]);
         $row = $stmt->fetch();
@@ -104,6 +113,8 @@ class StudentController
             'roll_no' => $row['roll_no'],
             'balance' => (float)$row['balance'],
             'paid' => (float)$row['paid'],
+            'has_responded' => (bool)($row['has_responded'] ?? false),
+            'response' => $row['response'],
         ]]);
     }
 

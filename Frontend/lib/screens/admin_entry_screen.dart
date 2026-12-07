@@ -13,7 +13,7 @@ class _AdminEntryPage extends StatefulWidget {
   final List<MockIncome> incomes;
   final List<MockExpense> expenses;
   final ValueChanged<MockIncome> onAddIncome;
-  final ValueChanged<MockExpense> onAddExpense;
+  final void Function(MockExpense expense, {XFile? voucherFile}) onAddExpense;
 
   @override
   State<_AdminEntryPage> createState() => _AdminEntryPageState();
@@ -22,7 +22,7 @@ class _AdminEntryPage extends StatefulWidget {
 class _AdminEntryPageState extends State<_AdminEntryPage> {
   final _amountController = TextEditingController();
   final _descriptionController = TextEditingController();
-  final _voucherController = TextEditingController();
+  XFile? _voucherFile;
   DateTime _date = DateTime(2026, 12, 6);
   int? _studentId;
   bool _isIncome = true;
@@ -37,7 +37,6 @@ class _AdminEntryPageState extends State<_AdminEntryPage> {
   void dispose() {
     _amountController.dispose();
     _descriptionController.dispose();
-    _voucherController.dispose();
     super.dispose();
   }
 
@@ -50,6 +49,22 @@ class _AdminEntryPageState extends State<_AdminEntryPage> {
     );
     if (selectedDate != null) {
       setState(() => _date = selectedDate);
+    }
+  }
+
+  Future<void> _pickVoucherImage() async {
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1024,
+        maxHeight: 1024,
+        imageQuality: 85,
+      );
+      if (picked != null) {
+        setState(() => _voucherFile = picked);
+      }
+    } catch (e) {
+      _showMessage('Failed to pick image: $e');
     }
   }
 
@@ -82,21 +97,21 @@ class _AdminEntryPageState extends State<_AdminEntryPage> {
         ),
       );
     } else {
-      final voucherPath = _voucherController.text.trim();
       widget.onAddExpense(
         MockExpense(
           date: _date,
           amount: amount,
           description: description,
-          voucherImage: voucherPath.isEmpty ? null : voucherPath,
+          voucherImage: _voucherFile?.path,
         ),
+        voucherFile: _voucherFile,
       );
     }
 
     setState(() {
       _amountController.clear();
       _descriptionController.clear();
-      _voucherController.clear();
+      _voucherFile = null;
       _date = DateTime(2026, 12, 6);
     });
     _showMessage(_isIncome ? 'Income added.' : 'Expense added.');
@@ -139,7 +154,6 @@ class _AdminEntryPageState extends State<_AdminEntryPage> {
               _isIncome = selection.first;
               _amountController.clear();
               _descriptionController.clear();
-              _voucherController.clear();
             });
           },
         ),
@@ -230,19 +244,40 @@ class _AdminEntryPageState extends State<_AdminEntryPage> {
               ),
               if (!_isIncome) ...[
                 const SizedBox(height: 16),
-                const _FieldLabel('Voucher image path (optional)'),
+                const _FieldLabel('Voucher image (optional)'),
                 const SizedBox(height: 8),
-                TextField(
-                  key: const Key('expense-voucher-field'),
-                  controller: _voucherController,
-                  decoration: _fieldDecoration(
-                    hint: 'Enter a mock image filename or path',
-                    prefixIcon: Icons.image_outlined,
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        key: const Key('pick-voucher-button'),
+                        onPressed: _pickVoucherImage,
+                        icon: const Icon(Icons.image_outlined),
+                        label: Text(_voucherFile == null
+                            ? 'Choose voucher image'
+                            : _voucherFile!.name.split('/').last),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 14,
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (_voucherFile != null) ...[
+                      const SizedBox(width: 8),
+                      _PrimaryButton(
+                        key: const Key('remove-voucher-button'),
+                        label: 'Remove',
+                        icon: Icons.close,
+                        onPressed: () => setState(() => _voucherFile = null),
+                      ),
+                    ],
+                  ],
                 ),
                 const SizedBox(height: 6),
                 const Text(
-                  'Mockup only — this does not upload a real image.',
+                  'Voucher receipt image for this expense.',
                   style: TextStyle(color: _muted, fontSize: 11),
                 ),
               ],

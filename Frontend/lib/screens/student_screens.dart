@@ -1,12 +1,19 @@
 part of '../app.dart';
 
 class _StudentOverview extends StatelessWidget {
-  const _StudentOverview({required this.student});
+  const _StudentOverview({required this.student, required this.incomes});
 
   final MockStudent student;
+  final List<MockIncome> incomes;
 
   @override
   Widget build(BuildContext context) {
+    final sorted = incomes..sort((a, b) => b.date.compareTo(a.date));
+    final thisMonth = sorted.where((i) {
+      final now = DateTime.now();
+      return i.date.year == now.year && i.date.month == now.month;
+    }).fold<double>(0, (sum, i) => sum + i.amount);
+
     return _PageScroll(
       children: [
         _PageHeading(
@@ -27,10 +34,10 @@ class _StudentOverview extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 12),
-            const Expanded(
+            Expanded(
               child: _MetricCard(
                 title: 'This month',
-                amount: '250.00 MMK',
+                amount: _money(thisMonth),
                 icon: Icons.calendar_month_outlined,
                 accent: Color(0xFFE9E9F0),
               ),
@@ -40,31 +47,29 @@ class _StudentOverview extends StatelessWidget {
         const SizedBox(height: 24),
         const _SectionTitle(title: 'Recent transactions'),
         const SizedBox(height: 12),
-        const _Panel(
+        _Panel(
           padding: EdgeInsets.zero,
           child: Column(
             children: [
-              _TransactionRow(
-                title: 'Monthly contribution',
-                date: 'Dec 02, 2026',
-                amount: '+ 250.00 MMK',
-                icon: Icons.south_west_rounded,
-              ),
-              Divider(height: 1, indent: 16, endIndent: 16),
-              _TransactionRow(
-                title: 'Class event supplies',
-                date: 'Nov 28, 2026',
-                amount: '- 85.00 MMK',
-                icon: Icons.north_east_rounded,
-                isExpense: true,
-              ),
-              Divider(height: 1, indent: 16, endIndent: 16),
-              _TransactionRow(
-                title: 'Monthly contribution',
-                date: 'Nov 02, 2026',
-                amount: '+ 250.00 MMK',
-                icon: Icons.south_west_rounded,
-              ),
+              if (sorted.isEmpty)
+                const _EmptyState(
+                  icon: Icons.event_note_outlined,
+                  title: 'No transactions yet',
+                  subtitle: 'Contributions will appear here.',
+                )
+              else
+                for (var i = 0; i < sorted.length && i < 5; i++) ...[
+                  _TransactionRow(
+                    title: sorted[i].description.isEmpty
+                        ? 'Contribution'
+                        : sorted[i].description,
+                    date: _shortDate(sorted[i].date),
+                    amount: '+ ${_money(sorted[i].amount)}',
+                    icon: Icons.south_west_rounded,
+                  ),
+                  if (i < sorted.length - 1 && i < 4)
+                    Divider(height: 1, indent: 16, endIndent: 16),
+                ],
             ],
           ),
         ),
@@ -207,7 +212,7 @@ class _StudentProfile extends StatelessWidget {
         const _PageHeading(
           eyebrow: 'ACCOUNT',
           title: 'My profile',
-          subtitle: 'Your mock student account details.',
+          subtitle: 'Your student account details.',
         ),
         Center(
           child: Column(
@@ -241,15 +246,16 @@ class _StudentProfile extends StatelessWidget {
                 value: student.hasResponded ? 'Responded' : 'Not responded',
                 icon: Icons.forum_outlined,
               ),
+              if (student.hasResponded && student.response != null) ...[
+                const Divider(height: 24),
+                _ProfileDetail(
+                  label: 'Your response',
+                  value: student.response!,
+                  icon: Icons.reply_outlined,
+                ),
+              ],
             ],
           ),
-        ),
-        const SizedBox(height: 18),
-        const _InfoBanner(
-          icon: Icons.lock_outline_rounded,
-          title: 'Demo account',
-          subtitle:
-              'Account details are sample data and are not stored online.',
         ),
       ],
     );
