@@ -71,9 +71,11 @@ class ReportController
         $stmt->execute([$year, $month]);
         $rows = $stmt->fetchAll();
 
-        $totalIncome = (float)$this->pdo->prepare(
+        $totalStmt = $this->pdo->prepare(
             'SELECT COALESCE(SUM(amount),0) FROM incomes WHERE YEAR(date)=? AND MONTH(date)=?'
-        )->execute([$year, $month])->fetchColumn();
+        );
+        $totalStmt->execute([$year, $month]);
+        $totalIncome = (float)$totalStmt->fetchColumn();
 
         Response::ok([
             'month' => $month,

@@ -143,17 +143,23 @@ class IncomeController
         )->execute([$y, $m]);
 
         // recompute aggregates from transactions for that month
-        $inc = (float)$this->pdo->prepare(
+        $incStmt = $this->pdo->prepare(
             'SELECT COALESCE(SUM(amount),0) FROM incomes WHERE YEAR(date)=? AND MONTH(date)=?'
-        )->execute([$y, $m])->fetchColumn();
-        $exp = (float)$this->pdo->prepare(
+        );
+        $incStmt->execute([$y, $m]);
+        $inc = (float)$incStmt->fetchColumn();
+        $expStmt = $this->pdo->prepare(
             'SELECT COALESCE(SUM(amount),0) FROM expenses WHERE YEAR(date)=? AND MONTH(date)=?'
-        )->execute([$y, $m])->fetchColumn();
+        );
+        $expStmt->execute([$y, $m]);
+        $exp = (float)$expStmt->fetchColumn();
         $balance = $inc - $exp;
 
-        $totalRemaining = (float)$this->pdo->prepare(
+        $totalStmt = $this->pdo->prepare(
             'SELECT COALESCE(SUM(paid),0) FROM students'
-        )->execute()->fetchColumn() + ($balance * 0); // keep simple: total remaining = sum paid
+        );
+        $totalStmt->execute();
+        $totalRemaining = (float)$totalStmt->fetchColumn() + ($balance * 0);
 
         $this->pdo->prepare(
             'UPDATE monthly_statements

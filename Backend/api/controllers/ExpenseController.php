@@ -79,12 +79,16 @@ class ExpenseController
              ON DUPLICATE KEY UPDATE year = year'
         )->execute([$y, $m]);
 
-        $inc = (float)$this->pdo->prepare(
+        $incStmt = $this->pdo->prepare(
             'SELECT COALESCE(SUM(amount),0) FROM incomes WHERE YEAR(date)=? AND MONTH(date)=?'
-        )->execute([$y, $m])->fetchColumn();
-        $exp = (float)$this->pdo->prepare(
+        );
+        $incStmt->execute([$y, $m]);
+        $inc = (float)$incStmt->fetchColumn();
+        $expStmt = $this->pdo->prepare(
             'SELECT COALESCE(SUM(amount),0) FROM expenses WHERE YEAR(date)=? AND MONTH(date)=?'
-        )->execute([$y, $m])->fetchColumn();
+        );
+        $expStmt->execute([$y, $m]);
+        $exp = (float)$expStmt->fetchColumn();
         $balance = $inc - $exp;
 
         $this->pdo->prepare(
