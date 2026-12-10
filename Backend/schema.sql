@@ -59,6 +59,26 @@ CREATE TABLE IF NOT EXISTS expenses (
 ) ENGINE=InnoDB;
 
 -- -----------------------------------------------------
+-- Table: groups (student groups created by admin)
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS groups (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+-- -----------------------------------------------------
+-- Table: group_members (students assigned to a group)
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS group_members (
+  group_id INT UNSIGNED NOT NULL,
+  student_id INT UNSIGNED NOT NULL,
+  PRIMARY KEY (group_id, student_id),
+  FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE,
+  FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- -----------------------------------------------------
 -- Table: messages (admin broadcast requests to students)
 -- -----------------------------------------------------
 CREATE TABLE IF NOT EXISTS messages (

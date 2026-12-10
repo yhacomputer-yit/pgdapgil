@@ -200,64 +200,78 @@ class _StudentMessages extends StatelessWidget {
   }
 }
 
-class _StudentProfile extends StatelessWidget {
-  const _StudentProfile({required this.student});
+class _StudentClassmates extends StatelessWidget {
+  const _StudentClassmates({
+    required this.students,
+    required this.currentStudent,
+  });
 
-  final MockStudent student;
+  final List<MockStudent> students;
+  final MockStudent currentStudent;
 
   @override
   Widget build(BuildContext context) {
+    final otherStudents = students.where((s) => s.id != currentStudent.id).toList();
+
     return _PageScroll(
       children: [
         const _PageHeading(
-          eyebrow: 'ACCOUNT',
-          title: 'My profile',
-          subtitle: 'Your student account details.',
+          eyebrow: 'STUDENT DIRECTORY',
+          title: 'Classmates',
+          subtitle: 'View other students in your class.',
         ),
-        Center(
-          child: Column(
-            children: [
-              _InitialsAvatar(name: student.name, radius: 36),
-              const SizedBox(height: 12),
-              Text(student.name, style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 4),
-              Text(student.rollNo, style: const TextStyle(color: _muted)),
-            ],
-          ),
-        ),
-        const SizedBox(height: 24),
-        _Panel(
-          child: Column(
-            children: [
-              _ProfileDetail(
-                label: 'Role',
-                value: 'Student',
-                icon: Icons.school_outlined,
+        if (otherStudents.isEmpty)
+          const _Panel(
+            child: _EmptyState(
+              icon: Icons.people_outline_rounded,
+              title: 'No other students',
+              subtitle: 'You are the only student registered.',
+            ),
+          )
+        else
+          for (final s in otherStudents) ...[
+            _Panel(
+              child: Row(
+                children: [
+                  _InitialsAvatar(name: s.name),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          s.name,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          s.rollNo,
+                          style: const TextStyle(color: _muted, fontSize: 12),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        _money(s.balance),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        _money(s.paid),
+                        style: const TextStyle(color: _muted, fontSize: 11),
+                      ),
+                    ],
+                  ),
+                ],
               ),
-              const Divider(height: 24),
-              _ProfileDetail(
-                label: 'Account balance',
-                value: _money(student.balance),
-                icon: Icons.account_balance_wallet_outlined,
-              ),
-              const Divider(height: 24),
-              _ProfileDetail(
-                label: 'Response status',
-                value: student.hasResponded ? 'Responded' : 'Not responded',
-                icon: Icons.forum_outlined,
-              ),
-              if (student.hasResponded && student.response != null) ...[
-                const Divider(height: 24),
-                _ProfileDetail(
-                  label: 'Your response',
-                  value: student.response!,
-                  icon: Icons.reply_outlined,
-                ),
-              ],
-            ],
-          ),
-        ),
+            ),
+            const SizedBox(height: 10),
+          ],
       ],
     );
   }
 }
+

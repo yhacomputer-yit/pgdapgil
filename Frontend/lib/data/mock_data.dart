@@ -93,6 +93,23 @@ class MockData {
       for (var month = 1; month <= 12; month++) _monthlyStatement(year, month),
   ];
 
+  static List<MockGroup> createGroups() => [
+    MockGroup(
+      id: 1,
+      name: 'Class A',
+      memberCount: 3,
+      createdAt: DateTime(2026, 11, 20),
+      memberIds: [1, 2, 3],
+    ),
+    MockGroup(
+      id: 2,
+      name: 'Class B',
+      memberCount: 2,
+      createdAt: DateTime(2026, 11, 25),
+      memberIds: [4, 5],
+    ),
+  ];
+
   static MockMonthlyStatement _monthlyStatement(int year, int month) {
     final yearOffset = year - 2024;
     final incomeAmount = 1250000.0 + month * 25000.0 + yearOffset * 140000.0;

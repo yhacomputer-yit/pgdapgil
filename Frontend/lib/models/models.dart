@@ -75,3 +75,19 @@ class MockExpense {
   final String description;
   final String? voucherImage;
 }
+
+class MockGroup {
+  const MockGroup({
+    required this.id,
+    required this.name,
+    required this.memberCount,
+    this.createdAt,
+    this.memberIds = const [],
+  });
+
+  final int id;
+  final String name;
+  final int memberCount;
+  final DateTime? createdAt;
+  final List<int> memberIds;
+}

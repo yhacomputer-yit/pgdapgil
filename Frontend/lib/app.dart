@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
-import 'dart:convert';
 import 'package:image_picker/image_picker.dart';
-import 'services/api_service.dart';
 
 part 'models/models.dart';
+part 'data/mock_data.dart';
 part 'screens/admin_entry_screen.dart';
 part 'screens/admin_screens.dart';
 part 'screens/login_screen.dart';

@@ -91,113 +91,181 @@ class _AdminOverview extends StatelessWidget {
 }
 
 class _StudentDirectory extends StatelessWidget {
-  const _StudentDirectory({required this.students});
+  const _StudentDirectory({
+    required this.students,
+    required this.onCreate,
+    required this.onUpdate,
+    required this.onDelete,
+    required this.editingStudentId,
+    required this.nameController,
+    required this.rollNoController,
+    required this.balanceController,
+    required this.paidController,
+    required this.onStartEditing,
+    required this.onClearForm,
+  });
 
   final List<MockStudent> students;
+  final VoidCallback onCreate;
+  final ValueChanged<int> onUpdate;
+  final ValueChanged<int> onDelete;
+  final int? editingStudentId;
+  final TextEditingController nameController;
+  final TextEditingController rollNoController;
+  final TextEditingController balanceController;
+  final TextEditingController paidController;
+  final ValueChanged<MockStudent> onStartEditing;
+  final VoidCallback onClearForm;
 
   @override
   Widget build(BuildContext context) {
+    final isEditing = editingStudentId != null;
+
     return _PageScroll(
       children: [
         const _PageHeading(
           eyebrow: 'CLASS ROSTER',
           title: 'Students',
-          subtitle: 'Review student accounts and balances.',
+          subtitle: 'Create, update, and remove student accounts.',
         ),
         _Panel(
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.groups_2_outlined, color: _ink),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  '${students.length} registered students',
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
+              _FieldLabel(isEditing ? 'Edit student' : 'Add student'),
+              const SizedBox(height: 8),
+              TextField(
+                key: Key('student-name-$editingStudentId'),
+                controller: nameController,
+                decoration: _fieldDecoration(hint: 'Full name'),
               ),
-              const _StatusTag(label: 'ACTIVE'),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: rollNoController,
+                      decoration: _fieldDecoration(hint: 'Roll number'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextField(
+                      controller: balanceController,
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      decoration: _fieldDecoration(hint: 'Balance'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextField(
+                      controller: paidController,
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      decoration: _fieldDecoration(hint: 'Paid'),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: _PrimaryButton(
+                      key: Key('student-save-$editingStudentId'),
+                      label: isEditing ? 'Update student' : 'Add student',
+                      icon: isEditing ? Icons.update : Icons.person_add,
+                      onPressed: isEditing
+                          ? () => onUpdate(editingStudentId!)
+                          : onCreate,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  if (isEditing)
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: onClearForm,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: _ink,
+                          side: const BorderSide(color: _ink),
+                          minimumSize: const Size(double.infinity, 52),
+                        ),
+                        child: const Text('Cancel'),
+                      ),
+                    ),
+                ],
+              ),
             ],
           ),
         ),
-        const SizedBox(height: 14),
-        for (final student in students) ...[
-          _Panel(
-            child: Row(
-              children: [
-                _InitialsAvatar(name: student.name),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        student.name,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        student.rollNo,
-                        style: const TextStyle(color: _muted, fontSize: 12),
-                      ),
-                      if (student.hasResponded && student.response != null) ...[
-                        const SizedBox(height: 4),
+        const SizedBox(height: 18),
+        _SectionTitle(title: 'Student list', trailing: '${students.length} registered'),
+        const SizedBox(height: 12),
+        if (students.isEmpty)
+          const _Panel(
+            child: _EmptyState(
+              icon: Icons.people_outline_rounded,
+              title: 'No students',
+              subtitle: 'Add a student to get started.',
+            ),
+          )
+        else
+          for (final s in students) ...[
+            _Panel(
+              child: Row(
+                children: [
+                  _InitialsAvatar(name: s.name),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         Text(
-                          'Response: ${student.response}',
-                          style: const TextStyle(
-                            color: Color(0xFF2E7D32),
-                            fontSize: 11,
-                            fontStyle: FontStyle.italic,
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
+                          s.name,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          s.rollNo,
+                          style: const TextStyle(color: _muted, fontSize: 12),
                         ),
                       ],
+                    ),
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        _money(s.balance),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        _money(s.paid),
+                        style: const TextStyle(color: _muted, fontSize: 11),
+                      ),
                     ],
                   ),
-                ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      _money(student.balance),
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'REMAINING',
-                      style: TextStyle(
-                        color: _muted,
-                        fontSize: 9,
-                        letterSpacing: 0.7,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(width: 10),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: student.hasResponded
-                        ? const Color(0xFFE8F5E9)
-                        : const Color(0xFFFFEBEE),
-                    borderRadius: BorderRadius.circular(12),
+                  const SizedBox(width: 10),
+                  IconButton(
+                    key: Key('edit-student-${s.id}'),
+                    icon: const Icon(Icons.edit_outlined),
+                    tooltip: 'Edit',
+                    onPressed: () => onStartEditing(s),
                   ),
-                  child: Text(
-                    student.hasResponded ? 'Responded' : 'Pending',
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      color: student.hasResponded
-                          ? const Color(0xFF2E7D32)
-                          : const Color(0xFFC62828),
-                    ),
+                  IconButton(
+                    key: Key('delete-student-${s.id}'),
+                    icon: const Icon(Icons.delete_outline,
+                        color: Color(0xFFC62828)),
+                    tooltip: 'Delete',
+                    onPressed: () => onDelete(s.id),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 10),
-        ],
+            const SizedBox(height: 10),
+          ],
       ],
     );
   }
@@ -541,6 +609,176 @@ class _MonthlyStatementCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _GroupsPage extends StatelessWidget {
+  _GroupsPage({
+    required this.groups,
+    required this.students,
+    required this.editingGroupId,
+    required this.groupNameController,
+    required this.editingGroupMemberIds,
+    required this.onCreateGroup,
+    required this.onUpdateGroup,
+    required this.onDeleteGroup,
+    required this.onSetGroupMembers,
+    required this.onStartEditingGroup,
+    required this.onClearGroupForm,
+    required this.onToggleMember,
+  });
+
+  final List<MockGroup> groups;
+  final List<MockStudent> students;
+  final int? editingGroupId;
+  final TextEditingController groupNameController;
+  final Set<int> editingGroupMemberIds;
+  final VoidCallback onCreateGroup;
+  final ValueChanged<int> onUpdateGroup;
+  final ValueChanged<int> onDeleteGroup;
+  final ValueChanged<int> onSetGroupMembers;
+  final ValueChanged<MockGroup> onStartEditingGroup;
+  final VoidCallback onClearGroupForm;
+  final ValueChanged<int> onToggleMember;
+
+  @override
+  Widget build(BuildContext context) {
+    final isEditing = editingGroupId != null;
+
+    return _PageScroll(
+      children: [
+        const _PageHeading(
+          eyebrow: 'GROUPS',
+          title: 'Student groups',
+          subtitle: 'Create groups and assign students.',
+        ),
+        _Panel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _FieldLabel(isEditing ? 'Edit group' : 'Add group'),
+              const SizedBox(height: 8),
+              TextField(
+                key: Key('group-name-$editingGroupId'),
+                controller: groupNameController,
+                decoration: _fieldDecoration(hint: 'Group name'),
+              ),
+              if (isEditing) ...[
+                const SizedBox(height: 14),
+                const _FieldLabel('Members'),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final s in students)
+                      FilterChip(
+                        key: Key('group-member-${s.id}'),
+                        label: Text('${s.name} · ${s.rollNo}'),
+                        selected: editingGroupMemberIds.contains(s.id),
+                        onSelected: (_) => onToggleMember(s.id),
+                      ),
+                  ],
+                ),
+              ],
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                alignment: WrapAlignment.start,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Flexible(
+                    child: _PrimaryButton(
+                      key: Key('group-save-$editingGroupId'),
+                      label: isEditing ? 'Update group' : 'Add group',
+                      icon: isEditing ? Icons.update : Icons.group_add,
+                      onPressed: isEditing
+                          ? () => onUpdateGroup(editingGroupId!)
+                          : onCreateGroup,
+                    ),
+                  ),
+                  if (isEditing) ...[
+                    Flexible(
+                      child: _PrimaryButton(
+                        key: Key('group-set-members-$editingGroupId'),
+                        label: 'Set members',
+                        icon: Icons.done_all,
+                        onPressed: () => onSetGroupMembers(editingGroupId!),
+                      ),
+                    ),
+                    Flexible(
+                      child: OutlinedButton(
+                        onPressed: onClearGroupForm,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: _ink,
+                          side: const BorderSide(color: _ink),
+                          minimumSize: const Size(120, 52),
+                        ),
+                        child: const Text('Cancel'),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+        _SectionTitle(title: 'Group list', trailing: '${groups.length} groups'),
+        const SizedBox(height: 12),
+        if (groups.isEmpty)
+          const _Panel(
+            child: _EmptyState(
+              icon: Icons.group_outlined,
+              title: 'No groups',
+              subtitle: 'Create a group to get started.',
+            ),
+          )
+        else
+          for (final g in groups) ...[
+            _Panel(
+              child: Row(
+                children: [
+                  const Icon(Icons.group_outlined, color: _ink),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          g.name,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          '${g.memberCount} member${g.memberCount == 1 ? '' : 's'}',
+                          style: const TextStyle(color: _muted, fontSize: 12),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  IconButton(
+                    key: Key('edit-group-${g.id}'),
+                    icon: const Icon(Icons.edit_outlined),
+                    tooltip: 'Edit',
+                    onPressed: () => onStartEditingGroup(g),
+                  ),
+                  IconButton(
+                    key: Key('delete-group-${g.id}'),
+                    icon: const Icon(Icons.delete_outline,
+                        color: Color(0xFFC62828)),
+                    tooltip: 'Delete',
+                    onPressed: () => onDeleteGroup(g.id),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+          ],
+      ],
     );
   }
 }

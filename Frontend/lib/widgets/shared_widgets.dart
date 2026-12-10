@@ -99,6 +99,7 @@ class _FloatingBottomNav extends StatelessWidget {
         ? const [
             (Icons.grid_view_rounded, 'Overview'),
             (Icons.people_alt_outlined, 'Students'),
+            (Icons.group_work_outlined, 'Groups'),
             (Icons.bar_chart_rounded, 'Reports'),
             (Icons.add_card_outlined, 'Entries'),
             (Icons.send_outlined, 'Requests'),
@@ -106,7 +107,7 @@ class _FloatingBottomNav extends StatelessWidget {
         : const [
             (Icons.grid_view_rounded, 'Home'),
             (Icons.forum_outlined, 'Messages'),
-            (Icons.person_outline_rounded, 'Profile'),
+            (Icons.people_outline_rounded, 'Students'),
             (Icons.bar_chart_rounded, 'Reports'),
           ];
 
