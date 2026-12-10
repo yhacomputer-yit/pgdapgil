@@ -8,11 +8,31 @@ class _StudentOverview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final sorted = incomes..sort((a, b) => b.date.compareTo(a.date));
-    final thisMonth = sorted.where((i) {
-      final now = DateTime.now();
-      return i.date.year == now.year && i.date.month == now.month;
-    }).fold<double>(0, (sum, i) => sum + i.amount);
+    final now = DateTime.now();
+    final currentMonth = now.month;
+    final currentYear = now.year;
+
+    // Get current month incomes for this student
+    final monthIncomes = incomes
+        .where((income) =>
+            income.studentId == student.id &&
+            income.date.year == currentYear &&
+            income.date.month == currentMonth)
+        .toList()
+      ..sort((a, b) => b.date.compareTo(a.date));
+
+    final thisMonthTotal = monthIncomes.fold<double>(
+        0, (sum, income) => sum + income.amount);
+
+    // Get all months with data for this student
+    final monthsWithData = <DateTime>[];
+    for (final income in incomes.where((i) => i.studentId == student.id)) {
+      final monthStart = DateTime(income.date.year, income.date.month);
+      if (!monthsWithData.any((m) => m.year == monthStart.year && m.month == monthStart.month)) {
+        monthsWithData.add(monthStart);
+      }
+    }
+    monthsWithData.sort((a, b) => b.compareTo(a));
 
     return _PageScroll(
       children: [
@@ -21,7 +41,6 @@ class _StudentOverview extends StatelessWidget {
           title: 'Hello, ${student.name.split(' ').first}',
           subtitle: 'Here is an overview of your fund account.',
         ),
-        _BalanceCard(balance: student.balance),
         const SizedBox(height: 16),
         Row(
           children: [
@@ -37,7 +56,7 @@ class _StudentOverview extends StatelessWidget {
             Expanded(
               child: _MetricCard(
                 title: 'This month',
-                amount: _money(thisMonth),
+                amount: _money(thisMonthTotal),
                 icon: Icons.calendar_month_outlined,
                 accent: Color(0xFFE9E9F0),
               ),
@@ -45,34 +64,21 @@ class _StudentOverview extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 24),
-        const _SectionTitle(title: 'Recent transactions'),
+        _SectionTitle(title: 'Monthly statement'),
         const SizedBox(height: 12),
-        _Panel(
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              if (sorted.isEmpty)
-                const _EmptyState(
-                  icon: Icons.event_note_outlined,
-                  title: 'No transactions yet',
-                  subtitle: 'Contributions will appear here.',
-                )
-              else
-                for (var i = 0; i < sorted.length && i < 5; i++) ...[
-                  _TransactionRow(
-                    title: sorted[i].description.isEmpty
-                        ? 'Contribution'
-                        : sorted[i].description,
-                    date: _shortDate(sorted[i].date),
-                    amount: '+ ${_money(sorted[i].amount)}',
-                    icon: Icons.south_west_rounded,
-                  ),
-                  if (i < sorted.length - 1 && i < 4)
-                    Divider(height: 1, indent: 16, endIndent: 16),
-                ],
-            ],
-          ),
-        ),
+        if (monthsWithData.isEmpty)
+          const _Panel(
+            child: _EmptyState(
+              icon: Icons.receipt_long_outlined,
+              title: 'No contributions yet',
+              subtitle: 'Your monthly statement will appear here.',
+            ),
+          )
+        else
+          for (final month in monthsWithData) ...[
+            _buildMonthlySection(month, incomes),
+            const SizedBox(height: 12),
+          ],
         const SizedBox(height: 20),
         const _InfoBanner(
           icon: Icons.mark_email_unread_outlined,
@@ -80,6 +86,60 @@ class _StudentOverview extends StatelessWidget {
           subtitle: 'Open Messages to read requests and send your response.',
         ),
       ],
+    );
+  }
+
+  Widget _buildMonthlySection(DateTime month, List<MockIncome> allIncomes) {
+    final monthIncomes = allIncomes
+        .where((income) =>
+            income.studentId == student.id &&
+            income.date.year == month.year &&
+            income.date.month == month.month)
+        .toList()
+      ..sort((a, b) => b.date.compareTo(a.date));
+
+    final total = monthIncomes.fold<double>(0, (sum, i) => sum + i.amount);
+    final monthName = _monthName(month.month);
+
+    // Students don't have individual expenses; class expenses are admin-level
+    // Show 0 for expenses to match admin report format
+    const expense = 0.0;
+
+    return _Panel(
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '$monthName ${month.year}',
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const Icon(Icons.receipt_long_outlined, color: _muted, size: 19),
+            ],
+          ),
+          const Divider(height: 22),
+          _StatementAmountRow(
+            label: 'Income',
+            amount: _money(total),
+          ),
+          const SizedBox(height: 10),
+          _StatementAmountRow(
+            label: 'Expenses',
+            amount: _money(expense),
+          ),
+          const SizedBox(height: 10),
+          _StatementAmountRow(
+            label: 'Balance',
+            amount: _money(student.balance),
+            emphasize: true,
+          ),
+        ],
+      ),
     );
   }
 }
@@ -200,6 +260,151 @@ class _StudentMessages extends StatelessWidget {
   }
 }
 
+class _StudentGroups extends StatelessWidget {
+  const _StudentGroups({
+    required this.groups,
+    required this.students,
+    required this.currentStudent,
+  });
+
+  final List<MockGroup> groups;
+  final List<MockStudent> students;
+  final MockStudent currentStudent;
+
+  List<MockStudent> _getGroupMembers(MockGroup group) {
+    final result = <MockStudent>[];
+    for (final id in group.memberIds) {
+      try {
+        final student = students.firstWhere((s) => s.id == id);
+        result.add(student);
+      } catch (_) {
+        // Student not found, skip
+      }
+    }
+    return result;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Filter groups where current student is a member
+    final myGroups = groups.where((g) => g.memberIds.contains(currentStudent.id)).toList();
+
+    return _PageScroll(
+      children: [
+        const _PageHeading(
+          eyebrow: 'GROUPS',
+          title: 'My Groups',
+          subtitle: 'Groups you belong to and their members.',
+        ),
+        if (myGroups.isEmpty)
+          const _Panel(
+            child: _EmptyState(
+              icon: Icons.group_outlined,
+              title: 'No groups yet',
+              subtitle: 'You will see your groups here when added.',
+            ),
+          )
+        else
+          for (final g in myGroups) ...[
+            _Panel(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.group_outlined, color: _ink),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          g.name,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        '${g.memberIds.length} member${g.memberIds.length == 1 ? '' : 's'}',
+                        style: const TextStyle(color: _muted, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final member in _getGroupMembers(g))
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: _canvas,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _InitialsAvatar(name: member.name, radius: 14),
+                              const SizedBox(width: 8),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    member.name,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                  Text(
+                                    member.rollNo,
+                                    style: const TextStyle(
+                                      color: _muted,
+                                      fontSize: 10,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              if (member.id == currentStudent.id) ...[
+                                const SizedBox(width: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: _lime,
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: const Text(
+                                    'You',
+                                    style: TextStyle(
+                                      color: _ink,
+                                      fontSize: 9,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+      ],
+    );
+  }
+}
+
 class _StudentClassmates extends StatelessWidget {
   const _StudentClassmates({
     required this.students,
@@ -274,4 +479,3 @@ class _StudentClassmates extends StatelessWidget {
     );
   }
 }
-

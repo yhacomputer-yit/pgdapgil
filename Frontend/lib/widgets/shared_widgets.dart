@@ -107,8 +107,8 @@ class _FloatingBottomNav extends StatelessWidget {
         : const [
             (Icons.grid_view_rounded, 'Home'),
             (Icons.forum_outlined, 'Messages'),
+            (Icons.group_work_outlined, 'Groups'),
             (Icons.people_outline_rounded, 'Students'),
-            (Icons.bar_chart_rounded, 'Reports'),
           ];
 
     return SafeArea(

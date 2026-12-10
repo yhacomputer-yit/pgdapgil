@@ -133,6 +133,8 @@ class _PrototypeAppState extends State<PrototypeApp> {
   Future<void> _loadStudentProfile() async {
     try {
       final studentId = _currentStudent!.id;
+      _students = MockData.createStudents();
+      _incomes = MockData.createIncomes();
       _messages = MockData.createMessages()
           .where((m) => m.studentIds.contains(studentId))
           .toList();
@@ -548,36 +550,21 @@ class _PrototypeAppState extends State<PrototypeApp> {
                        : _selectedTab == 2
                        ? student == null
                            ? const Center(child: CircularProgressIndicator())
-                           : _StudentClassmates(
+                           : _StudentGroups(
+                               groups: _groups,
                                students: _students,
                                currentStudent: student,
                              )
                        : _selectedTab == 3
                        ? student == null
                            ? const Center(child: CircularProgressIndicator())
-                           : _StudentReportsPage(
+                           : _StudentClassmates(
                                students: _students,
-                               incomes: _incomes,
-                               selectedMonth: _studentReportMonth,
-                               selectedYear: _studentReportYear,
-                               onMonthChanged: (month) {
-                                 setState(() => _studentReportMonth = month);
-                               },
-                               onYearChanged: (year) {
-                                 setState(() => _studentReportYear = year);
-                               },
+                               currentStudent: student,
                              )
-                       : _StudentReportsPage(
+                       : _StudentClassmates(
                            students: _students,
-                           incomes: _incomes,
-                           selectedMonth: _studentReportMonth,
-                           selectedYear: _studentReportYear,
-                           onMonthChanged: (month) {
-                             setState(() => _studentReportMonth = month);
-                           },
-                           onYearChanged: (year) {
-                             setState(() => _studentReportYear = year);
-                           },
+                           currentStudent: student!,
                          ),
             ),
           ],

@@ -31,33 +31,29 @@ class _BalanceCard extends StatelessWidget {
               ),
             ),
           ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Available balance',
-                style: TextStyle(color: Color(0xFF47552B)),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                _money(balance),
-                style: const TextStyle(
-                  color: _ink,
-                  fontSize: 34,
-                  fontWeight: FontWeight.w800,
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 8),
+                Text(
+                  _money(balance),
+                  style: const TextStyle(
+                    color: _ink,
+                    fontSize: 34,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 26),
-              const Row(
-                children: [
-                  Icon(Icons.verified_outlined, size: 16, color: _ink),
-                  SizedBox(width: 6),
-                  Text(
-                    'Account in good standing',
-                    style: TextStyle(
-                      color: _ink,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
+                const SizedBox(height: 26),
+                const Row(
+                  children: [
+                    Icon(Icons.verified_outlined, size: 16, color: _ink),
+                    SizedBox(width: 6),
+                    Text(
+                      'Account in good standing',
+                      style: TextStyle(
+                        color: _ink,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
