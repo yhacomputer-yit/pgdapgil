@@ -103,9 +103,11 @@ class _FloatingBottomNav extends StatelessWidget {
             (Icons.bar_chart_rounded, 'Reports'),
             (Icons.add_card_outlined, 'Entries'),
             (Icons.send_outlined, 'Requests'),
+            (Icons.account_balance_wallet_outlined, 'Account'),
           ]
         : const [
             (Icons.grid_view_rounded, 'Home'),
+            (Icons.account_balance_wallet_outlined, 'Account'),
             (Icons.forum_outlined, 'Messages'),
             (Icons.group_work_outlined, 'Groups'),
             (Icons.people_outline_rounded, 'Students'),
@@ -114,7 +116,12 @@ class _FloatingBottomNav extends StatelessWidget {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+        padding: EdgeInsets.fromLTRB(
+          isAdmin ? 10 : 24,
+          0,
+          isAdmin ? 10 : 24,
+          12,
+        ),
         child: Container(
           height: 68,
           padding: const EdgeInsets.all(5),
@@ -240,7 +247,7 @@ class _BrandMark extends StatelessWidget {
                 ),
               ),
               Text(
-                'STUDENT FUND',
+                'STUDENT Dashboard',
                 style: TextStyle(
                   color: _muted,
                   fontSize: 9,

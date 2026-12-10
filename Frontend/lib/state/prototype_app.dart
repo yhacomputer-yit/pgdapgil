@@ -34,6 +34,7 @@ class _PrototypeAppState extends State<PrototypeApp> {
 
   final _studentNameController = TextEditingController();
   final _studentRollNoController = TextEditingController();
+  final _studentPhoneNoController = TextEditingController();
   final _studentBalanceController = TextEditingController();
   final _studentPaidController = TextEditingController();
   final _groupNameController = TextEditingController();
@@ -49,6 +50,7 @@ class _PrototypeAppState extends State<PrototypeApp> {
     _replyController.dispose();
     _studentNameController.dispose();
     _studentRollNoController.dispose();
+    _studentPhoneNoController.dispose();
     _studentBalanceController.dispose();
     _studentPaidController.dispose();
     _groupNameController.dispose();
@@ -66,12 +68,14 @@ class _PrototypeAppState extends State<PrototypeApp> {
     try {
       // Mock authentication
       await Future.delayed(const Duration(milliseconds: 500));
-      
+
       final isAdmin = username == 'admin';
-      final student = isAdmin ? null : MockData.createStudents().firstWhere(
-        (s) => s.rollNo == username,
-        orElse: () => MockData.createStudents().first,
-      );
+      final student = isAdmin
+          ? null
+          : MockData.createStudents().firstWhere(
+              (s) => s.rollNo == username,
+              orElse: () => MockData.createStudents().first,
+            );
 
       setState(() {
         _role = isAdmin ? PortalRole.admin : PortalRole.student;
@@ -135,6 +139,8 @@ class _PrototypeAppState extends State<PrototypeApp> {
       final studentId = _currentStudent!.id;
       _students = MockData.createStudents();
       _incomes = MockData.createIncomes();
+      _expenses = MockData.createExpenses();
+      _groups = MockData.createGroups();
       _messages = MockData.createMessages()
           .where((m) => m.studentIds.contains(studentId))
           .toList();
@@ -149,9 +155,9 @@ class _PrototypeAppState extends State<PrototypeApp> {
 
   void _showSnackBar(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _sendBroadcast() async {
@@ -173,7 +179,9 @@ class _PrototypeAppState extends State<PrototypeApp> {
       setState(() => _messages.add(newMessage));
       _broadcastController.clear();
       _selectedStudentIds.clear();
-      _showSnackBar('Message sent to ${_selectedStudentIds.length} student(s).');
+      _showSnackBar(
+        'Message sent to ${_selectedStudentIds.length} student(s).',
+      );
     } catch (e) {
       _showSnackBar(e.toString());
     }
@@ -189,12 +197,14 @@ class _PrototypeAppState extends State<PrototypeApp> {
     }
     try {
       // Find the message this student should respond to
-      final matchingMessages = _messages.where((m) => m.studentIds.contains(student.id)).toList();
+      final matchingMessages = _messages
+          .where((m) => m.studentIds.contains(student.id))
+          .toList();
       if (matchingMessages.isEmpty) {
         _showSnackBar('No message to respond to.');
         return;
       }
-      
+
       // Update student's response
       setState(() {
         final studentIndex = _students.indexWhere((s) => s.id == student.id);
@@ -207,7 +217,7 @@ class _PrototypeAppState extends State<PrototypeApp> {
           _currentStudent!.response = response;
         }
       });
-      
+
       _replyController.clear();
       _showSnackBar('Your response has been sent.');
     } catch (e, stack) {
@@ -220,6 +230,7 @@ class _PrototypeAppState extends State<PrototypeApp> {
   Future<void> _createStudent() async {
     final name = _studentNameController.text.trim();
     final rollNo = _studentRollNoController.text.trim();
+    final phoneNo = _studentPhoneNoController.text.trim();
     final balance = double.tryParse(_studentBalanceController.text.trim()) ?? 0;
     final paid = double.tryParse(_studentPaidController.text.trim()) ?? 0;
     if (name.isEmpty || rollNo.isEmpty) {
@@ -227,11 +238,14 @@ class _PrototypeAppState extends State<PrototypeApp> {
       return;
     }
     try {
-      final newId = _students.isEmpty ? 1 : _students.map((s) => s.id).reduce((a, b) => a > b ? a : b) + 1;
+      final newId = _students.isEmpty
+          ? 1
+          : _students.map((s) => s.id).reduce((a, b) => a > b ? a : b) + 1;
       final newStudent = MockStudent(
         id: newId,
         name: name,
         rollNo: rollNo,
+        phoneNo: phoneNo,
         balance: balance,
         paid: paid,
       );
@@ -246,6 +260,7 @@ class _PrototypeAppState extends State<PrototypeApp> {
   Future<void> _updateStudent(int id) async {
     final name = _studentNameController.text.trim();
     final rollNo = _studentRollNoController.text.trim();
+    final phoneNo = _studentPhoneNoController.text.trim();
     final balance = double.tryParse(_studentBalanceController.text.trim()) ?? 0;
     final paid = double.tryParse(_studentPaidController.text.trim()) ?? 0;
     if (name.isEmpty || rollNo.isEmpty) {
@@ -256,14 +271,17 @@ class _PrototypeAppState extends State<PrototypeApp> {
       setState(() {
         final index = _students.indexWhere((s) => s.id == id);
         if (index >= 0) {
-          _students[index] = MockStudent(
-            id: id,
-            name: name,
-            rollNo: rollNo,
-            balance: balance,
-            paid: paid,
-          )..hasResponded = _students[index].hasResponded
-           ..response = _students[index].response;
+          _students[index] =
+              MockStudent(
+                  id: id,
+                  name: name,
+                  rollNo: rollNo,
+                  phoneNo: phoneNo,
+                  balance: balance,
+                  paid: paid,
+                )
+                ..hasResponded = _students[index].hasResponded
+                ..response = _students[index].response;
         }
       });
       _clearStudentForm();
@@ -285,6 +303,7 @@ class _PrototypeAppState extends State<PrototypeApp> {
   void _clearStudentForm() {
     _studentNameController.clear();
     _studentRollNoController.clear();
+    _studentPhoneNoController.clear();
     _studentBalanceController.clear();
     _studentPaidController.clear();
     setState(() => _editingStudentId = null);
@@ -294,6 +313,7 @@ class _PrototypeAppState extends State<PrototypeApp> {
     _editingStudentId = student.id;
     _studentNameController.text = student.name;
     _studentRollNoController.text = student.rollNo;
+    _studentPhoneNoController.text = student.phoneNo;
     _studentBalanceController.text = student.balance.toStringAsFixed(2);
     _studentPaidController.text = student.paid.toStringAsFixed(2);
   }
@@ -305,7 +325,9 @@ class _PrototypeAppState extends State<PrototypeApp> {
       return;
     }
     try {
-      final newId = _groups.isEmpty ? 1 : _groups.map((g) => g.id).reduce((a, b) => a > b ? a : b) + 1;
+      final newId = _groups.isEmpty
+          ? 1
+          : _groups.map((g) => g.id).reduce((a, b) => a > b ? a : b) + 1;
       final newGroup = MockGroup(
         id: newId,
         name: name,
@@ -440,132 +462,140 @@ class _PrototypeAppState extends State<PrototypeApp> {
             Expanded(
               child: _isLoading
                   ? const Center(child: CircularProgressIndicator())
-                      : _selectedTab == 0
-                          ? isAdmin
-                              ? _AdminOverview(
-                                  students: _students,
-                                  messages: _messages,
-                                )
-                              : student == null
-                                  ? const Center(child: CircularProgressIndicator())
-                                  : _StudentOverview(
-                                  student: student,
-                                  incomes: _incomes
-                                      .where((i) => i.studentId == student.id)
-                                      .toList(),
-                                )
-                      : isAdmin
-                      ? _selectedTab == 1
-                          ? _StudentDirectory(
-                              students: _students,
-                              onCreate: _createStudent,
-                              onUpdate: (id) => _updateStudent(id),
-                              onDelete: (id) => _deleteStudent(id),
-                              editingStudentId: _editingStudentId,
-                              nameController: _studentNameController,
-                              rollNoController: _studentRollNoController,
-                              balanceController: _studentBalanceController,
-                              paidController: _studentPaidController,
-                              onStartEditing: _startEditingStudent,
-                              onClearForm: _clearStudentForm,
-                            )
-                          : _selectedTab == 2
-                          ? _GroupsPage(
-                              groups: _groups,
-                              students: _students,
-                              editingGroupId: _editingGroupId,
-                              groupNameController: _groupNameController,
-                              editingGroupMemberIds: _editingGroupMemberIds,
-                              onCreateGroup: _createGroup,
-                              onUpdateGroup: (id) => _updateGroup(id),
-                              onDeleteGroup: (id) => _deleteGroup(id),
-                              onSetGroupMembers: (id) => _setGroupMembers(id),
-                              onStartEditingGroup: _startEditingGroup,
-                              onClearGroupForm: _clearGroupForm,
-                              onToggleMember: (id) {
-                                setState(() {
-                                  if (_editingGroupMemberIds.contains(id)) {
-                                    _editingGroupMemberIds.remove(id);
-                                  } else {
-                                    _editingGroupMemberIds.add(id);
-                                  }
-                                });
-                              },
-                            )
-                          : _selectedTab == 3
-                          ? _AdminReportsPage(
-                              statements: _monthlyStatements,
-                              selectedMonth: _selectedReportMonth,
-                              selectedYear: _selectedReportYear,
-                              onMonthChanged: (month) {
-                                setState(() => _selectedReportMonth = month);
-                              },
-                              onYearChanged: (year) {
-                                setState(() => _selectedReportYear = year);
-                              },
-                            )
-                          : _selectedTab == 4
-                          ? _AdminEntryPage(
-                              students: _students,
-                              incomes: _incomes,
-                              expenses: _expenses,
-                              onAddIncome: _addIncome,
-                              onAddExpense: _addExpense,
-                            )
-                          : _BroadcastPage(
-                              students: _students,
-                              selectedStudentIds: _selectedStudentIds,
-                              controller: _broadcastController,
-                              onSelectionChanged: (id, selected) {
-                                setState(() {
-                                  if (selected) {
-                                    _selectedStudentIds.add(id);
-                                  } else {
-                                    _selectedStudentIds.remove(id);
-                                  }
-                                });
-                              },
-                              onSelectAll: (selected) {
-                                setState(() {
-                                  if (selected) {
-                                    _selectedStudentIds.addAll(
-                                      _students.map((student) => student.id),
-                                    );
-                                  } else {
-                                    _selectedStudentIds.clear();
-                                  }
-                                });
-                              },
-                              onSend: _sendBroadcast,
-                            )
-                       : _selectedTab == 1
-                       ? student == null
-                           ? const Center(child: CircularProgressIndicator())
-                           : _StudentMessages(
-                               student: student,
-                               messages: _messages,
-                               controller: _replyController,
-                               onSend: _sendStudentResponse,
-                             )
-                       : _selectedTab == 2
-                       ? student == null
-                           ? const Center(child: CircularProgressIndicator())
-                           : _StudentGroups(
-                               groups: _groups,
-                               students: _students,
-                               currentStudent: student,
-                             )
-                       : _selectedTab == 3
-                       ? student == null
-                           ? const Center(child: CircularProgressIndicator())
-                           : _StudentClassmates(
-                               students: _students,
-                               currentStudent: student,
-                             )
-                       : _StudentClassmates(
-                           students: _students,
-                           currentStudent: student!,
-                         ),
+                  : _selectedTab == 0
+                  ? isAdmin
+                        ? _AdminOverview(
+                            students: _students,
+                            messages: _messages,
+                          )
+                        : student == null
+                        ? const Center(child: CircularProgressIndicator())
+                        : _StudentOverview(
+                            student: student,
+                            incomes: _incomes
+                                .where((i) => i.studentId == student.id)
+                                .toList(),
+                          )
+                  : isAdmin
+                  ? _selectedTab == 1
+                        ? _StudentDirectory(
+                            students: _students,
+                            onCreate: _createStudent,
+                            onUpdate: (id) => _updateStudent(id),
+                            onDelete: (id) => _deleteStudent(id),
+                            editingStudentId: _editingStudentId,
+                            nameController: _studentNameController,
+                            rollNoController: _studentRollNoController,
+                            phoneNoController: _studentPhoneNoController,
+                            balanceController: _studentBalanceController,
+                            paidController: _studentPaidController,
+                            onStartEditing: _startEditingStudent,
+                            onClearForm: _clearStudentForm,
+                          )
+                        : _selectedTab == 2
+                        ? _GroupsPage(
+                            groups: _groups,
+                            students: _students,
+                            editingGroupId: _editingGroupId,
+                            groupNameController: _groupNameController,
+                            editingGroupMemberIds: _editingGroupMemberIds,
+                            onCreateGroup: _createGroup,
+                            onUpdateGroup: (id) => _updateGroup(id),
+                            onDeleteGroup: (id) => _deleteGroup(id),
+                            onSetGroupMembers: (id) => _setGroupMembers(id),
+                            onStartEditingGroup: _startEditingGroup,
+                            onClearGroupForm: _clearGroupForm,
+                            onToggleMember: (id) {
+                              setState(() {
+                                if (_editingGroupMemberIds.contains(id)) {
+                                  _editingGroupMemberIds.remove(id);
+                                } else {
+                                  _editingGroupMemberIds.add(id);
+                                }
+                              });
+                            },
+                          )
+                        : _selectedTab == 3
+                        ? _AdminReportsPage(
+                            statements: _monthlyStatements,
+                            selectedMonth: _selectedReportMonth,
+                            selectedYear: _selectedReportYear,
+                            onMonthChanged: (month) {
+                              setState(() => _selectedReportMonth = month);
+                            },
+                            onYearChanged: (year) {
+                              setState(() => _selectedReportYear = year);
+                            },
+                          )
+                        : _selectedTab == 4
+                        ? _AdminEntryPage(
+                            students: _students,
+                            incomes: _incomes,
+                            expenses: _expenses,
+                            onAddIncome: _addIncome,
+                            onAddExpense: _addExpense,
+                          )
+                        : _selectedTab == 5
+                        ? _BroadcastPage(
+                            students: _students,
+                            selectedStudentIds: _selectedStudentIds,
+                            controller: _broadcastController,
+                            onSelectionChanged: (id, selected) {
+                              setState(() {
+                                if (selected) {
+                                  _selectedStudentIds.add(id);
+                                } else {
+                                  _selectedStudentIds.remove(id);
+                                }
+                              });
+                            },
+                            onSelectAll: (selected) {
+                              setState(() {
+                                if (selected) {
+                                  _selectedStudentIds.addAll(
+                                    _students.map((student) => student.id),
+                                  );
+                                } else {
+                                  _selectedStudentIds.clear();
+                                }
+                              });
+                            },
+                            onSend: _sendBroadcast,
+                          )
+                        : _AccountPage(
+                            students: _students,
+                            incomes: _incomes,
+                            expenses: _expenses,
+                          )
+                  : _selectedTab == 1
+                  ? _AccountPage(
+                      students: _students,
+                      incomes: _incomes,
+                      expenses: _expenses,
+                    )
+                  : _selectedTab == 2
+                  ? student == null
+                        ? const Center(child: CircularProgressIndicator())
+                        : _StudentMessages(
+                            student: student,
+                            messages: _messages,
+                            controller: _replyController,
+                            onSend: _sendStudentResponse,
+                          )
+                  : _selectedTab == 3
+                  ? student == null
+                        ? const Center(child: CircularProgressIndicator())
+                        : _StudentGroups(
+                            groups: _groups,
+                            students: _students,
+                            currentStudent: student,
+                          )
+                  : student == null
+                  ? const Center(child: CircularProgressIndicator())
+                  : _StudentClassmates(
+                      students: _students,
+                      currentStudent: student,
+                    ),
             ),
           ],
         ),

@@ -68,7 +68,7 @@ class _AdminEntryPageState extends State<_AdminEntryPage> {
     }
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     final amount = double.tryParse(
       _amountController.text.trim().replaceAll(',', ''),
     );
@@ -97,12 +97,22 @@ class _AdminEntryPageState extends State<_AdminEntryPage> {
         ),
       );
     } else {
+      Uint8List? voucherBytes;
+      final voucherFile = _voucherFile;
+      if (voucherFile != null) {
+        try {
+          voucherBytes = await voucherFile.readAsBytes();
+        } catch (_) {
+          voucherBytes = null;
+        }
+      }
       widget.onAddExpense(
         MockExpense(
           date: _date,
           amount: amount,
           description: description,
           voucherImage: _voucherFile?.path,
+          voucherBytes: voucherBytes,
         ),
         voucherFile: _voucherFile,
       );
@@ -253,9 +263,11 @@ class _AdminEntryPageState extends State<_AdminEntryPage> {
                         key: const Key('pick-voucher-button'),
                         onPressed: _pickVoucherImage,
                         icon: const Icon(Icons.image_outlined),
-                        label: Text(_voucherFile == null
-                            ? 'Choose voucher image'
-                            : _voucherFile!.name.split('/').last),
+                        label: Text(
+                          _voucherFile == null
+                              ? 'Choose voucher image'
+                              : _voucherFile!.name.split('/').last,
+                        ),
                         style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 12,

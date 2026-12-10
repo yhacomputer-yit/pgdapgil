@@ -99,6 +99,7 @@ class _StudentDirectory extends StatelessWidget {
     required this.editingStudentId,
     required this.nameController,
     required this.rollNoController,
+    required this.phoneNoController,
     required this.balanceController,
     required this.paidController,
     required this.onStartEditing,
@@ -112,6 +113,7 @@ class _StudentDirectory extends StatelessWidget {
   final int? editingStudentId;
   final TextEditingController nameController;
   final TextEditingController rollNoController;
+  final TextEditingController phoneNoController;
   final TextEditingController balanceController;
   final TextEditingController paidController;
   final ValueChanged<MockStudent> onStartEditing;
@@ -149,6 +151,17 @@ class _StudentDirectory extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 12),
+                  Expanded(
+                    child: TextField(
+                      controller: phoneNoController,
+                      decoration: _fieldDecoration(hint: 'Phone number'),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
                   Expanded(
                     child: TextField(
                       controller: balanceController,
@@ -228,6 +241,11 @@ class _StudentDirectory extends StatelessWidget {
                         const SizedBox(height: 3),
                         Text(
                           s.rollNo,
+                          style: const TextStyle(color: _muted, fontSize: 12),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          s.phoneNo,
                           style: const TextStyle(color: _muted, fontSize: 12),
                         ),
                       ],

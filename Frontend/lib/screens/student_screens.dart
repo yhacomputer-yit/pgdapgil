@@ -6,58 +6,59 @@ class _StudentOverview extends StatelessWidget {
   final MockStudent student;
   final List<MockIncome> incomes;
 
+  static const _months = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ];
+
   @override
   Widget build(BuildContext context) {
-    final now = DateTime.now();
-    final currentMonth = now.month;
-    final currentYear = now.year;
-
-    // Get current month incomes for this student
-    final monthIncomes = incomes
-        .where((income) =>
-            income.studentId == student.id &&
-            income.date.year == currentYear &&
-            income.date.month == currentMonth)
-        .toList()
-      ..sort((a, b) => b.date.compareTo(a.date));
-
-    final thisMonthTotal = monthIncomes.fold<double>(
-        0, (sum, income) => sum + income.amount);
-
-    // Get all months with data for this student
-    final monthsWithData = <DateTime>[];
+    // Get all available months/years from student's income data
+    final availableMonths = <DateTime>{};
     for (final income in incomes.where((i) => i.studentId == student.id)) {
-      final monthStart = DateTime(income.date.year, income.date.month);
-      if (!monthsWithData.any((m) => m.year == monthStart.year && m.month == monthStart.month)) {
-        monthsWithData.add(monthStart);
-      }
+      availableMonths.add(DateTime(income.date.year, income.date.month));
     }
-    monthsWithData.sort((a, b) => b.compareTo(a));
+    final sortedMonths = availableMonths.toList()
+      ..sort((a, b) => b.compareTo(a));
+
+    // Calculate total income across all months
+    final totalIncome = incomes
+        .where((i) => i.studentId == student.id)
+        .fold<double>(0, (sum, i) => sum + i.amount);
 
     return _PageScroll(
       children: [
         _PageHeading(
           eyebrow: 'STUDENT DASHBOARD',
           title: 'Hello, ${student.name.split(' ').first}',
-          subtitle: 'Here is an overview of your fund account.',
-        ),
+          subtitle: 'Here is your financial overview.',),
         const SizedBox(height: 16),
         Row(
           children: [
             Expanded(
               child: _MetricCard(
-                title: 'Contributed',
-                amount: _money(student.paid),
-                icon: Icons.south_west_rounded,
+                title: 'Total Balance',
+                amount: _money(student.balance),
+                icon: Icons.account_balance_wallet_outlined,
                 accent: _lime,
               ),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: _MetricCard(
-                title: 'This month',
-                amount: _money(thisMonthTotal),
-                icon: Icons.calendar_month_outlined,
+                title: 'Total Income',
+                amount: _money(totalIncome),
+                icon: Icons.south_west_rounded,
                 accent: Color(0xFFE9E9F0),
               ),
             ),
@@ -66,7 +67,7 @@ class _StudentOverview extends StatelessWidget {
         const SizedBox(height: 24),
         _SectionTitle(title: 'Monthly statement'),
         const SizedBox(height: 12),
-        if (monthsWithData.isEmpty)
+        if (availableMonths.isEmpty)
           const _Panel(
             child: _EmptyState(
               icon: Icons.receipt_long_outlined,
@@ -75,28 +76,25 @@ class _StudentOverview extends StatelessWidget {
             ),
           )
         else
-          for (final month in monthsWithData) ...[
+          for (final month in sortedMonths) ...[
             _buildMonthlySection(month, incomes),
             const SizedBox(height: 12),
           ],
-        const SizedBox(height: 20),
-        const _InfoBanner(
-          icon: Icons.mark_email_unread_outlined,
-          title: 'Have a question?',
-          subtitle: 'Open Messages to read requests and send your response.',
-        ),
       ],
     );
   }
 
   Widget _buildMonthlySection(DateTime month, List<MockIncome> allIncomes) {
-    final monthIncomes = allIncomes
-        .where((income) =>
-            income.studentId == student.id &&
-            income.date.year == month.year &&
-            income.date.month == month.month)
-        .toList()
-      ..sort((a, b) => b.date.compareTo(a.date));
+    final monthIncomes =
+        allIncomes
+            .where(
+              (income) =>
+                  income.studentId == student.id &&
+                  income.date.year == month.year &&
+                  income.date.month == month.month,
+            )
+            .toList()
+          ..sort((a, b) => b.date.compareTo(a.date));
 
     final total = monthIncomes.fold<double>(0, (sum, i) => sum + i.amount);
     final monthName = _monthName(month.month);
@@ -123,15 +121,9 @@ class _StudentOverview extends StatelessWidget {
             ],
           ),
           const Divider(height: 22),
-          _StatementAmountRow(
-            label: 'Income',
-            amount: _money(total),
-          ),
+          _StatementAmountRow(label: 'Income', amount: _money(total)),
           const SizedBox(height: 10),
-          _StatementAmountRow(
-            label: 'Expenses',
-            amount: _money(expense),
-          ),
+          _StatementAmountRow(label: 'Expenses', amount: _money(expense)),
           const SizedBox(height: 10),
           _StatementAmountRow(
             label: 'Balance',
@@ -287,7 +279,9 @@ class _StudentGroups extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Filter groups where current student is a member
-    final myGroups = groups.where((g) => g.memberIds.contains(currentStudent.id)).toList();
+    final myGroups = groups
+        .where((g) => g.memberIds.contains(currentStudent.id))
+        .toList();
 
     return _PageScroll(
       children: [
@@ -330,69 +324,73 @@ class _StudentGroups extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 16),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
+                  Column(
                     children: [
-                      for (final member in _getGroupMembers(g))
-                        Container(
+                      for (final member in _getGroupMembers(g)) ...[
+                        _Panel(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
-                          ),
-                          decoration: BoxDecoration(
-                            color: _canvas,
-                            borderRadius: BorderRadius.circular(20),
+                            horizontal: 16,
+                            vertical: 12,
                           ),
                           child: Row(
-                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              _InitialsAvatar(name: member.name, radius: 14),
-                              const SizedBox(width: 8),
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    member.name,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 13,
+                              _InitialsAvatar(name: member.name, radius: 20),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      member.name,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 14,
+                                      ),
                                     ),
-                                  ),
-                                  Text(
-                                    member.rollNo,
-                                    style: const TextStyle(
-                                      color: _muted,
-                                      fontSize: 10,
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      member.rollNo,
+                                      style: const TextStyle(
+                                        color: _muted,
+                                        fontSize: 11,
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      member.phoneNo,
+                                      style: const TextStyle(
+                                        color: _muted,
+                                        fontSize: 11,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                              if (member.id == currentStudent.id) ...[
-                                const SizedBox(width: 6),
+                              if (member.id == currentStudent.id)
                                 Container(
                                   padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                    vertical: 2,
+                                    horizontal: 8,
+                                    vertical: 4,
                                   ),
                                   decoration: BoxDecoration(
                                     color: _lime,
-                                    borderRadius: BorderRadius.circular(10),
+                                    borderRadius: BorderRadius.circular(12),
                                   ),
                                   child: const Text(
                                     'You',
                                     style: TextStyle(
                                       color: _ink,
-                                      fontSize: 9,
+                                      fontSize: 10,
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
                                 ),
-                              ],
                             ],
                           ),
                         ),
+                        if (member != _getGroupMembers(g).last)
+                          const SizedBox(height: 8),
+                      ],
                     ],
                   ),
                 ],
@@ -416,7 +414,9 @@ class _StudentClassmates extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final otherStudents = students.where((s) => s.id != currentStudent.id).toList();
+    final otherStudents = students
+        .where((s) => s.id != currentStudent.id)
+        .toList();
 
     return _PageScroll(
       children: [
@@ -453,22 +453,13 @@ class _StudentClassmates extends StatelessWidget {
                           s.rollNo,
                           style: const TextStyle(color: _muted, fontSize: 12),
                         ),
+                        const SizedBox(height: 3),
+                        Text(
+                          s.phoneNo,
+                          style: const TextStyle(color: _muted, fontSize: 12),
+                        ),
                       ],
                     ),
-                  ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        _money(s.balance),
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        _money(s.paid),
-                        style: const TextStyle(color: _muted, fontSize: 11),
-                      ),
-                    ],
                   ),
                 ],
               ),

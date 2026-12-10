@@ -7,6 +7,7 @@ class MockStudent {
     required this.id,
     required this.name,
     required this.rollNo,
+    required this.phoneNo,
     required this.balance,
     required this.paid,
   });
@@ -14,6 +15,7 @@ class MockStudent {
   final int id;
   final String name;
   final String rollNo;
+  final String phoneNo;
   final double balance;
   final double paid;
   bool hasResponded = false;
@@ -68,12 +70,14 @@ class MockExpense {
     required this.amount,
     required this.description,
     this.voucherImage,
+    this.voucherBytes,
   });
 
   final DateTime date;
   final double amount;
   final String description;
   final String? voucherImage;
+  final Uint8List? voucherBytes;
 }
 
 class MockGroup {

@@ -1,8 +1,11 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 part 'models/models.dart';
 part 'data/mock_data.dart';
+part 'screens/account_screen.dart';
 part 'screens/admin_entry_screen.dart';
 part 'screens/admin_screens.dart';
 part 'screens/login_screen.dart';
